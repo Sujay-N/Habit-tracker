@@ -1,22 +1,25 @@
 export type HabitType = 'toggle' | 'counter' | 'time' | 'numeric';
 
-export type Habit = {
+export interface Habit {
   id: string;
   name: string;
   type: HabitType;
-  startDate: string; // ISO Date
-  logs: Record<string, string | number>; // Date -> Value
+  startDate: string;
+  logs: Record<string, string | number>;
   targetPerWeek: number;
+  dailyTarget?: number; // target value for 100% daily progress
+  unit?: string;        // e.g. 'steps', 'cycles', 'pages'
   color: string;
-};
+  userId?: string;
+}
 
-export type ProjectionStats = {
+export interface ProjectionStats {
   currentStreak: number;
   totalCompleted: number;
-  completionRate: number; // 0-1
+  completionRate: number;
   projectedYearEnd: {
     ifCurrentRate: number;
     ifPerfect: number;
     ifEightyPercent: number;
   };
-};
+}

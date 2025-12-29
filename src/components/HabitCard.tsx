@@ -16,7 +16,10 @@ export default function HabitCard({ habit, onUpdate }: HabitCardProps) {
         switch (habit.type) {
             case 'toggle': return currentValue ? 100 : 0;
             case 'counter': return (Number(currentValue || 0) / 2) * 100;
-            case 'numeric': return Math.min((Number(currentValue || 0) / 10000) * 100, 100);
+            case 'numeric':
+                // Use dailyTarget if available, else default to 10000 (steps default)
+                const target = habit.dailyTarget || 10000;
+                return Math.min((Number(currentValue || 0) / target) * 100, 100);
             case 'time': return currentValue ? 100 : 0;
             default: return 0;
         }
@@ -37,6 +40,9 @@ export default function HabitCard({ habit, onUpdate }: HabitCardProps) {
     };
 
     const renderInput = () => {
+        const unitLabel = habit.unit || 'steps';
+        const dailyTarget = habit.dailyTarget || 10000;
+
         switch (habit.type) {
             case 'counter':
                 return (
@@ -75,11 +81,14 @@ export default function HabitCard({ habit, onUpdate }: HabitCardProps) {
                                 onChange={(e) => onUpdate(habit.id, today, Number(e.target.value))}
                                 className="bg-white/5 border border-white/10 rounded-lg px-4 py-2 text-white text-lg focus:outline-none focus:border-purple-500 w-28"
                             />
-                            <span className="text-sm text-gray-500">steps today</span>
+                            <span className="text-sm text-gray-500">{unitLabel}</span>
                         </div>
-                        <p className="text-[10px] text-purple-300 mt-2 pl-1 font-semibold uppercase tracking-wider">
-                            Weekly Total: {getWeeklySum().toLocaleString()}
-                        </p>
+                        <div className="flex flex-col mt-2 pl-1">
+                            <span className="text-[10px] text-gray-500">Target: {dailyTarget.toLocaleString()}</span>
+                            <span className="text-[10px] text-purple-300 font-semibold uppercase tracking-wider mt-0.5">
+                                Weekly: {getWeeklySum().toLocaleString()}
+                            </span>
+                        </div>
                     </div>
                 );
             case 'toggle':
