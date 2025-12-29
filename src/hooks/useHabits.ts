@@ -3,22 +3,21 @@
 import { useState, useEffect } from 'react';
 import { Habit, HabitType } from '@/types/habit';
 
-const STORAGE_KEY = 'habit-tracker-data';
+const BASE_STORAGE_KEY = 'habit-tracker-data';
 
-export function useHabits() {
+export function useHabits(userId?: string | null) {
     const [habits, setHabits] = useState<Habit[]>([]);
     const [isLoaded, setIsLoaded] = useState(false);
 
-    // Load from localStorage on mount
+    const storageKey = userId ? `${BASE_STORAGE_KEY}-${userId}` : BASE_STORAGE_KEY;
+
     useEffect(() => {
-        const stored = localStorage.getItem(STORAGE_KEY);
+        setIsLoaded(false);
+
+        const stored = localStorage.getItem(storageKey);
         if (stored) {
-            // Need to migrate old data if it exists in old format, but for this session we can just reset or handle gracefully
-            // For MVP dev speed, I will just overwrite with requested defaults if the data looks old or user requests reset.
-            // Checking if first item has 'logs' property
             const parsed = JSON.parse(stored);
             if (parsed.length > 0 && !parsed[0].logs) {
-                // Migration or Reset: Let's Reset to the requested specific habits for this turn
                 seedHabits();
             } else {
                 setHabits(parsed);
@@ -27,23 +26,24 @@ export function useHabits() {
             seedHabits();
         }
         setIsLoaded(true);
-    }, []);
+    }, [storageKey]);
 
     const seedHabits = () => {
         setHabits([
             { id: '1', name: 'Shambhavi', type: 'counter', startDate: new Date().toISOString(), logs: {}, targetPerWeek: 7, color: '#8b5cf6' },
             { id: '2', name: 'Yogasanas', type: 'counter', startDate: new Date().toISOString(), logs: {}, targetPerWeek: 7, color: '#10b981' },
-            { id: '3', name: 'Wake up time', type: 'time', startDate: new Date().toISOString(), logs: {}, targetPerWeek: 7, color: '#f59e0b' },
+            { id: '3', name: 'Wake up', type: 'time', startDate: new Date().toISOString(), logs: {}, targetPerWeek: 7, color: '#f59e0b' },
             { id: '4', name: 'Steps', type: 'numeric', startDate: new Date().toISOString(), logs: {}, targetPerWeek: 7, color: '#ec4899' },
+            { id: '5', name: 'Read Book', type: 'toggle', startDate: new Date().toISOString(), logs: {}, targetPerWeek: 7, color: '#3b82f6' },
+            { id: '6', name: 'Drink Water', type: 'toggle', startDate: new Date().toISOString(), logs: {}, targetPerWeek: 7, color: '#06b6d4' },
         ]);
     };
 
-    // Save to localStorage
     useEffect(() => {
         if (isLoaded) {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(habits));
+            localStorage.setItem(storageKey, JSON.stringify(habits));
         }
-    }, [habits, isLoaded]);
+    }, [habits, isLoaded, storageKey]);
 
     const addHabit = (name: string, type: HabitType = 'toggle') => {
         const newHabit: Habit = {
@@ -61,12 +61,6 @@ export function useHabits() {
     const updateHabitLog = (habitId: string, date: string, value: string | number) => {
         setHabits(habits.map(h => {
             if (h.id === habitId) {
-                // If value is null/empty/0 for toggle, maybe remove key? 
-                // For counter 0, user said 0,1,2 so 0 is a valid state? 
-                // User said "0,1,2 for each day". 0 usually means not done or level 0.
-                // Let's store whatever value is passed. 
-                // If value is explicitly undefined/null, remove coordinate.
-
                 const newLogs = { ...h.logs };
                 if (value === '' || value === null) {
                     delete newLogs[date];

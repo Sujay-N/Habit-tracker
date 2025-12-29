@@ -6,9 +6,13 @@ import HabitGrid from '@/components/HabitGrid';
 import Heatmap from '@/components/Heatmap';
 import { calculateProjections } from '@/app/lib/analytics';
 import { HabitType } from '@/types/habit';
+import UserHeader from '@/components/UserHeader';
+
+import { useSession } from "next-auth/react";
 
 export default function Home() {
-    const { habits, addHabit, updateHabitLog, isLoaded } = useHabits();
+    const { data: session } = useSession();
+    const { habits, addHabit, updateHabitLog, isLoaded } = useHabits(session?.user?.email);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [newHabitName, setNewHabitName] = useState('');
     const [newHabitType, setNewHabitType] = useState<HabitType>('toggle');
@@ -32,12 +36,18 @@ export default function Home() {
 
     return (
         <main className="min-h-screen p-8 pb-32 relative max-w-7xl mx-auto">
-            <header className="flex justify-center mb-16 pt-8">
-                <div className="text-center">
+            <header className="flex justify-between items-start mb-16 pt-8 gap-4 px-4">
+                <div className="flex-1"></div>
+
+                <div className="text-center flex-none">
                     <h1 className="text-5xl font-extrabold tracking-tight mb-2 bg-clip-text text-transparent bg-gradient-to-r from-purple-300 via-purple-100 to-indigo-300 drop-shadow-[0_0_15px_rgba(168,85,247,0.5)]">
                         Habit Tracker
                     </h1>
                     <p className="text-gray-400">Build your consistency, day by day.</p>
+                </div>
+
+                <div className="flex-1 flex justify-end">
+                    <UserHeader />
                 </div>
             </header>
 

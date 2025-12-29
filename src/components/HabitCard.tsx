@@ -1,5 +1,6 @@
 import { Habit } from '@/types/habit';
 import { calculateStreak } from '@/app/lib/analytics';
+import CircularProgress from './CircularProgress';
 
 interface HabitCardProps {
     habit: Habit;
@@ -11,7 +12,16 @@ export default function HabitCard({ habit, onUpdate }: HabitCardProps) {
     const currentValue = habit.logs[today];
     const streak = calculateStreak(habit.logs);
 
-    // Helper to get total steps for the week (last 7 days) if numeric
+    const getProgress = () => {
+        switch (habit.type) {
+            case 'toggle': return currentValue ? 100 : 0;
+            case 'counter': return (Number(currentValue || 0) / 2) * 100;
+            case 'numeric': return Math.min((Number(currentValue || 0) / 10000) * 100, 100);
+            case 'time': return currentValue ? 100 : 0;
+            default: return 0;
+        }
+    };
+
     const getWeeklySum = () => {
         let sum = 0;
         const now = new Date();
@@ -21,7 +31,6 @@ export default function HabitCard({ habit, onUpdate }: HabitCardProps) {
             const ds = d.toISOString().split('T')[0];
             const val = habit.logs[ds];
             if (typeof val === 'number') sum += val;
-            // If stored as string (sometimes generic inputs do that), parse it
             else if (typeof val === 'string' && !isNaN(Number(val))) sum += Number(val);
         }
         return sum;
@@ -31,14 +40,14 @@ export default function HabitCard({ habit, onUpdate }: HabitCardProps) {
         switch (habit.type) {
             case 'counter':
                 return (
-                    <div className="flex bg-white/5 rounded-lg p-1">
+                    <div className="flex gap-2">
                         {[0, 1, 2].map((val) => (
                             <button
                                 key={val}
                                 onClick={() => onUpdate(habit.id, today, val)}
-                                className={`px-3 py-1 rounded-md text-sm font-bold transition-all ${currentValue === val
-                                        ? 'bg-purple-600 text-white shadow-lg'
-                                        : 'text-gray-400 hover:text-white hover:bg-white/10'
+                                className={`w-10 h-10 rounded-lg text-sm font-bold transition-all border border-white/5 ${currentValue === val
+                                        ? 'bg-purple-600/80 text-white shadow-lg border-purple-500'
+                                        : 'bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white'
                                     }`}
                             >
                                 {val}
@@ -52,76 +61,76 @@ export default function HabitCard({ habit, onUpdate }: HabitCardProps) {
                         type="time"
                         value={currentValue ? String(currentValue) : ''}
                         onChange={(e) => onUpdate(habit.id, today, e.target.value)}
-                        className="bg-white/5 border border-white/10 rounded-lg px-3 py-1 text-white text-sm focus:outline-none focus:border-purple-500 w-full"
+                        className="bg-white/5 border border-white/10 rounded-lg px-4 py-2 text-white text-lg focus:outline-none focus:border-purple-500 w-32"
                     />
                 );
             case 'numeric':
                 return (
-                    <div className="flex items-center gap-2 w-full">
-                        <input
-                            type="number"
-                            placeholder="Steps"
-                            value={currentValue ?? ''}
-                            onChange={(e) => onUpdate(habit.id, today, Number(e.target.value))}
-                            className="bg-white/5 border border-white/10 rounded-lg px-3 py-1 text-white text-sm focus:outline-none focus:border-purple-500 w-full"
-                        />
-                        <span className="text-xs text-gray-500">steps</span>
+                    <div className="flex flex-col items-start">
+                        <div className="flex items-center gap-2">
+                            <input
+                                type="number"
+                                placeholder="0"
+                                value={currentValue ?? ''}
+                                onChange={(e) => onUpdate(habit.id, today, Number(e.target.value))}
+                                className="bg-white/5 border border-white/10 rounded-lg px-4 py-2 text-white text-lg focus:outline-none focus:border-purple-500 w-28"
+                            />
+                            <span className="text-sm text-gray-500">steps today</span>
+                        </div>
+                        <p className="text-[10px] text-purple-300 mt-2 pl-1 font-semibold uppercase tracking-wider">
+                            Weekly Total: {getWeeklySum().toLocaleString()}
+                        </p>
                     </div>
                 );
             case 'toggle':
             default:
-                // Default toggle behavior
-                const isDone = !!currentValue;
                 return (
                     <button
-                        onClick={() => onUpdate(habit.id, today, isDone ? '' : 1)}
-                        className={`w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 ${isDone
-                                ? 'bg-purple-600 shadow-[0_0_15px_rgba(147,51,234,0.6)] scale-110'
-                                : 'bg-white/10 hover:bg-white/20'
+                        onClick={() => onUpdate(habit.id, today, currentValue ? '' : 1)}
+                        className={`px-6 py-2 rounded-lg font-medium transition-all duration-300 border ${currentValue
+                                ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50 shadow-[0_0_15px_rgba(16,185,129,0.2)]'
+                                : 'bg-white/5 text-gray-400 border-white/10 hover:bg-white/10 hover:text-white'
                             }`}
                     >
-                        {isDone && (
-                            <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-                            </svg>
-                        )}
+                        {currentValue ? 'Completed' : 'Mark Done'}
                     </button>
-                );
+                )
         }
     };
 
     return (
-        <div className="glass p-5 flex flex-col justify-between h-40 transition-all hover:bg-slate-800/50 group relative">
-            <div>
-                <div className="flex justify-between items-start">
-                    <h3 className="font-bold text-lg truncate pr-2" style={{ color: habit.color }}>{habit.name}</h3>
-                    {habit.type === 'counter' && <span className="text-[10px] uppercase bg-white/5 px-2 py-0.5 rounded text-gray-400">Count</span>}
-                    {habit.type === 'time' && <span className="text-[10px] uppercase bg-white/5 px-2 py-0.5 rounded text-gray-400">Time</span>}
+        <div className="glass p-6 flex flex-row items-center justify-between h-48 transition-all hover:bg-slate-800/50 group relative overflow-hidden">
+            {/* Left Side: Info & Inputs */}
+            <div className="flex flex-col justify-between h-full z-10 max-w-[65%]">
+                <div>
+                    <h3 className="font-bold text-xl mb-1 truncate" style={{ color: habit.color }}>{habit.name}</h3>
+                    <div className="flex items-center gap-2 text-gray-400 text-xs uppercase tracking-wider mb-6">
+                        <span>{habit.type}</span>
+                        <span>•</span>
+                        <span>🔥 {streak} Streak</span>
+                    </div>
                 </div>
 
-                {/* Dynamic Secondary Info */}
-                <p className="text-gray-400 text-sm mt-1">
-                    {habit.type === 'numeric'
-                        ? `Weekly: ${getWeeklySum().toLocaleString()}`
-                        : `Target: ${habit.targetPerWeek}/week`
-                    }
-                </p>
-            </div>
-
-            <div className="flex items-end justify-between mt-4">
-                <div className="flex items-center gap-2">
-                    {!['time'].includes(habit.type) && (
-                        <>
-                            <span className="text-2xl">🔥</span>
-                            <span className="text-xl font-bold">{streak}</span>
-                        </>
-                    )}
-                </div>
-
-                <div className="flex justify-end">
+                <div className="mt-auto">
                     {renderInput()}
                 </div>
             </div>
+
+            {/* Right Side: Circular Progress */}
+            <div className="flex items-center justify-center relative z-10 w-[30%]">
+                <div className="relative">
+                    <CircularProgress progress={getProgress()} size={90} strokeWidth={6} color={habit.color}>
+                        <span className="text-xs font-bold text-white/80">
+                            {Math.round(getProgress())}%
+                        </span>
+                    </CircularProgress>
+                </div>
+            </div>
+
+            {/* Background glow effect based on completion */}
+            {getProgress() === 100 && (
+                <div className="absolute right-0 top-0 w-1/2 h-full bg-gradient-to-l from-white/5 to-transparent blur-2xl -z-0 pointer-events-none" />
+            )}
         </div>
     );
 }
