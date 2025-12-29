@@ -17,7 +17,6 @@ export default function HabitCard({ habit, onUpdate }: HabitCardProps) {
             case 'toggle': return currentValue ? 100 : 0;
             case 'counter': return (Number(currentValue || 0) / 2) * 100;
             case 'numeric':
-                // Use dailyTarget if available, else default to 10000 (steps default)
                 const target = habit.dailyTarget || 10000;
                 return Math.min((Number(currentValue || 0) / target) * 100, 100);
             case 'time': return currentValue ? 100 : 0;
@@ -25,18 +24,31 @@ export default function HabitCard({ habit, onUpdate }: HabitCardProps) {
         }
     };
 
-    const getWeeklySum = () => {
+    const getStats = (days: number) => {
         let sum = 0;
+        let count = 0;
         const now = new Date();
-        for (let i = 0; i < 7; i++) {
+        for (let i = 0; i < days; i++) {
             const d = new Date(now);
             d.setDate(d.getDate() - i);
             const ds = d.toISOString().split('T')[0];
             const val = habit.logs[ds];
-            if (typeof val === 'number') sum += val;
-            else if (typeof val === 'string' && !isNaN(Number(val))) sum += Number(val);
+
+            if (val !== undefined && val !== null && val !== '') {
+                count++;
+                if (typeof val === 'number') sum += val;
+                else if (typeof val === 'string' && !isNaN(Number(val))) sum += Number(val);
+                else if (habit.type === 'toggle' && val) sum += 1;
+            }
         }
-        return sum;
+
+        // For time, return count of days tracked. For others, return Sum.
+        if (habit.type === 'time') return `${count}/${days}`;
+        if (habit.type === 'toggle') return `${count}/${days}`;
+
+        // For numeric/counter, return Sum (compact format for large nums)
+        if (sum > 9999) return `${(sum / 1000).toFixed(1)}k`;
+        return sum.toLocaleString();
     };
 
     const renderInput = () => {
@@ -83,12 +95,7 @@ export default function HabitCard({ habit, onUpdate }: HabitCardProps) {
                             />
                             <span className="text-sm text-gray-500">{unitLabel}</span>
                         </div>
-                        <div className="flex flex-col mt-2 pl-1">
-                            <span className="text-[10px] text-gray-500">Target: {dailyTarget.toLocaleString()}</span>
-                            <span className="text-[10px] text-purple-300 font-semibold uppercase tracking-wider mt-0.5">
-                                Weekly: {getWeeklySum().toLocaleString()}
-                            </span>
-                        </div>
+                        <span className="text-[10px] text-gray-400 mt-1 pl-1">Target: {dailyTarget.toLocaleString()}</span>
                     </div>
                 );
             case 'toggle':
@@ -108,20 +115,33 @@ export default function HabitCard({ habit, onUpdate }: HabitCardProps) {
     };
 
     return (
-        <div className="glass p-6 flex flex-row items-center justify-between h-48 transition-all hover:bg-slate-800/50 group relative overflow-hidden">
+        <div className="glass p-6 flex flex-row items-center justify-between h-56 transition-all hover:bg-slate-800/50 group relative overflow-hidden">
             {/* Left Side: Info & Inputs */}
-            <div className="flex flex-col justify-between h-full z-10 max-w-[65%]">
+            <div className="flex flex-col justify-between h-full z-10 max-w-[65%] w-full">
                 <div>
                     <h3 className="font-bold text-xl mb-1 truncate" style={{ color: habit.color }}>{habit.name}</h3>
-                    <div className="flex items-center gap-2 text-gray-400 text-xs uppercase tracking-wider mb-6">
+                    <div className="flex items-center gap-2 text-gray-400 text-xs uppercase tracking-wider mb-4">
                         <span>{habit.type}</span>
                         <span>•</span>
                         <span>🔥 {streak} Streak</span>
                     </div>
                 </div>
 
-                <div className="mt-auto">
+                <div className="mb-4">
                     {renderInput()}
+                </div>
+
+                {/* Stats Footer */}
+                <div className="flex items-center gap-4 text-xs">
+                    <div className="flex flex-col">
+                        <span className="text-gray-500 uppercase text-[9px] tracking-wider">Weekly</span>
+                        <span className="text-white font-mono">{getStats(7)}</span>
+                    </div>
+                    <div className="w-[1px] h-6 bg-white/10"></div>
+                    <div className="flex flex-col">
+                        <span className="text-gray-500 uppercase text-[9px] tracking-wider">Monthly</span>
+                        <span className="text-white font-mono">{getStats(30)}</span>
+                    </div>
                 </div>
             </div>
 

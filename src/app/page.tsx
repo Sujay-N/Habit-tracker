@@ -54,8 +54,8 @@ export default function Home() {
             {/* Analytics Overview - Centered & Elegant */}
             <section className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-16">
                 <div className="glass p-8 flex flex-col items-center justify-center text-center hover:bg-white/5 transition-colors group">
-                    <p className="text-gray-400 text-xs font-semibold tracking-widest uppercase mb-3">Total Activities</p>
-                    <p className="text-5xl font-bold bg-clip-text text-transparent bg-gradient-to-b from-white to-gray-400 group-hover:scale-110 transition-transform duration-300">{totalCompleted}</p>
+                    <p className="text-gray-400 text-xs font-semibold tracking-widest uppercase mb-3">Total Habits</p>
+                    <p className="text-5xl font-bold bg-clip-text text-transparent bg-gradient-to-b from-white to-gray-400 group-hover:scale-110 transition-transform duration-300">{habits.length}</p>
                 </div>
                 <div className="glass p-8 flex flex-col items-center justify-center text-center border-purple-500/30 shadow-[0_0_30px_rgba(168,85,247,0.1)] relative overflow-hidden">
                     <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-purple-500 to-transparent opacity-50"></div>
