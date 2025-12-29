@@ -8,7 +8,8 @@ interface HabitCardProps {
 }
 
 export default function HabitCard({ habit, onUpdate }: HabitCardProps) {
-    const today = new Date().toISOString().split('T')[0];
+    // Use local date for "today" to respect user's timezone (e.g. IST)
+    const today = new Date().toLocaleDateString('en-CA');
     const currentValue = habit.logs[today];
     const streak = calculateStreak(habit.logs);
 
@@ -24,14 +25,29 @@ export default function HabitCard({ habit, onUpdate }: HabitCardProps) {
         }
     };
 
-    const getStats = (days: number) => {
+    const getStats = (period: 'week' | 'month') => {
+        const now = new Date();
+        const todayStr = now.toLocaleDateString('en-CA');
+        let daysToCount = 0;
+
+        if (period === 'week') {
+            // Calculate days since Monday (0 if today is Monday)
+            const day = now.getDay(); // 0 is Sunday
+            // shift so Monday is 0, Sunday is 6
+            const daysSinceMonday = (day + 6) % 7;
+            daysToCount = daysSinceMonday + 1; // Include today
+        } else {
+            // Calculate days in current month so far (1st to Today)
+            daysToCount = now.getDate();
+        }
+
         let sum = 0;
         let count = 0;
-        const now = new Date();
-        for (let i = 0; i < days; i++) {
+
+        for (let i = 0; i < daysToCount; i++) {
             const d = new Date(now);
             d.setDate(d.getDate() - i);
-            const ds = d.toISOString().split('T')[0];
+            const ds = d.toLocaleDateString('en-CA');
             const val = habit.logs[ds];
 
             if (val !== undefined && val !== null && val !== '') {
@@ -42,11 +58,14 @@ export default function HabitCard({ habit, onUpdate }: HabitCardProps) {
             }
         }
 
-        // For time, return count of days tracked. For others, return Sum.
-        if (habit.type === 'time') return `${count}/${days}`;
-        if (habit.type === 'toggle') return `${count}/${days}`;
+        const denominator = period === 'week' ? 7 : 30;
 
-        // For numeric/counter, return Sum (compact format for large nums)
+        // For time/toggle, return "Count / DaysPassed"
+        if (habit.type === 'time' || habit.type === 'toggle') {
+            return `${count}/${denominator}`;
+        }
+
+        // For numeric/counter, return Sum
         if (sum > 9999) return `${(sum / 1000).toFixed(1)}k`;
         return sum.toLocaleString();
     };
@@ -57,20 +76,24 @@ export default function HabitCard({ habit, onUpdate }: HabitCardProps) {
 
         switch (habit.type) {
             case 'counter':
+                const labels = habit.options || ['0', '1', '2'];
                 return (
                     <div className="flex gap-2">
-                        {[0, 1, 2].map((val) => (
-                            <button
-                                key={val}
-                                onClick={() => onUpdate(habit.id, today, val)}
-                                className={`w-10 h-10 rounded-lg text-sm font-bold transition-all border border-white/5 ${currentValue === val
+                        {labels.map((label, idx) => {
+                            const val = idx; // 0, 1, 2...
+                            return (
+                                <button
+                                    key={val}
+                                    onClick={() => onUpdate(habit.id, today, val)}
+                                    className={`px-3 h-10 rounded-lg text-xs font-bold transition-all border border-white/5 ${currentValue === val
                                         ? 'bg-purple-600/80 text-white shadow-lg border-purple-500'
                                         : 'bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white'
-                                    }`}
-                            >
-                                {val}
-                            </button>
-                        ))}
+                                        }`}
+                                >
+                                    {label}
+                                </button>
+                            );
+                        })}
                     </div>
                 );
             case 'time':
@@ -104,8 +127,8 @@ export default function HabitCard({ habit, onUpdate }: HabitCardProps) {
                     <button
                         onClick={() => onUpdate(habit.id, today, currentValue ? '' : 1)}
                         className={`px-6 py-2 rounded-lg font-medium transition-all duration-300 border ${currentValue
-                                ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50 shadow-[0_0_15px_rgba(16,185,129,0.2)]'
-                                : 'bg-white/5 text-gray-400 border-white/10 hover:bg-white/10 hover:text-white'
+                            ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50 shadow-[0_0_15px_rgba(16,185,129,0.2)]'
+                            : 'bg-white/5 text-gray-400 border-white/10 hover:bg-white/10 hover:text-white'
                             }`}
                     >
                         {currentValue ? 'Completed' : 'Mark Done'}
@@ -135,12 +158,12 @@ export default function HabitCard({ habit, onUpdate }: HabitCardProps) {
                 <div className="flex items-center gap-4 text-xs">
                     <div className="flex flex-col">
                         <span className="text-gray-500 uppercase text-[9px] tracking-wider">Weekly</span>
-                        <span className="text-white font-mono">{getStats(7)}</span>
+                        <span className="text-white font-mono">{getStats('week')}</span>
                     </div>
                     <div className="w-[1px] h-6 bg-white/10"></div>
                     <div className="flex flex-col">
                         <span className="text-gray-500 uppercase text-[9px] tracking-wider">Monthly</span>
-                        <span className="text-white font-mono">{getStats(30)}</span>
+                        <span className="text-white font-mono">{getStats('month')}</span>
                     </div>
                 </div>
             </div>
